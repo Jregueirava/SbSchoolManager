@@ -27,9 +27,9 @@ class StartCard extends StatelessWidget{
           borderRadius: BorderRadius.circular(14),
           boxShadow:[
             BoxShadow(
-              color: AppColors.primary.withOpacity(0.08),
+              color: AppColors.primary.withValues( alpha: 0.08),
               blurRadius: 8,
-              offset: const Offset(0.2),
+              offset: const Offset(0, 2),
             ),
           ],
         ),
