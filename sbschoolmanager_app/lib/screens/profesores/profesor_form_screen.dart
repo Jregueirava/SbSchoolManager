@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "../../config/app_colors.dart";
 import "../../services/profesor_service.dart";
+import "../../models/profesor.dart";
 
 class ProfesorFormScreen extends StatefulWidget{
   const ProfesorFormScreen({super.key});

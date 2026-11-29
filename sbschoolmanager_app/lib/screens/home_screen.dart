@@ -11,7 +11,7 @@ import "../shared/widgets/horario_hoy_card.dart";
 import "alumnos/alumno_list_screen.dart";
 import "profesores/profesor_list_screen.dart";
 import "clases/clase_list_screen.dart";
-import "materiales/material_list_screen.dart";
+import "../screens/materiales/material_list_screen.dart";
 
 class HomeScreen extends StatefulWidget{
   const HomeScreen({super.key});
