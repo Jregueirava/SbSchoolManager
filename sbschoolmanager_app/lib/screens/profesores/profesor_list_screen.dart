@@ -19,22 +19,59 @@ class _ProfesorListScreenState extends State<ProfesorListScreen>{
     @override
     void initState(){
         super.initState();
-        _cargarProfesores();
+       _profesoresFuture = _service.obtenerTodos();
     }
 
     void _cargarProfesores(){
         setState(() => _profesoresFuture = _service.obtenerTodos());
     }
 
-    Future<void> _eliminar(int id) async{
-        await _service.eliminar(id);
-        _cargarProfesores();
+    // Abre una pantalla y al volver recarga la lista
+    Future<void> _abrirPantalla(Widget pantalla) async {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => pantalla),
+      );
+
+      if(!mounted) return;
+      _cargarProfesores();
     }
 
-    String _iniciales(Profesor p){
-        final n = p.nombre.isNotEmpty ? p.nombre[0] : "";
-        final a = p.apellido.isNotEmpty ? p.apellido : "";
-        return "$n$a".toUpperCase();
+    Future<void> _confirmarYEliminar(Profesor profesor) async{
+        final confirmado = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text(
+              "¿Seguro que quieres eliminar a" 
+              "${profesor.nombre} ${profesor.apellido}?",
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text("Cancelar"),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text("Eliminar"),
+              ),
+            ],
+          ),
+        );
+
+        if(confirmado != true) return;
+
+        try{
+          await _service.eliminar(profesor.codProfesor!);
+          if(!mounted) return;
+          _cargarProfesores();
+        } catch(_){
+          if(!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                "No se pudo eliminar. Puede que tenga clases asignadas.",
+              ),
+            ),
+          );
+        }
     }
 
     @override
@@ -45,6 +82,7 @@ class _ProfesorListScreenState extends State<ProfesorListScreen>{
                 title: const Text("Profesores"),
                 actions:[
                     IconButton(
+                      tooltip: "Recargar",
                         icon: const Icon(Icons.refresh),
                         onPressed: _cargarProfesores,
                     ),
@@ -57,115 +95,135 @@ class _ProfesorListScreenState extends State<ProfesorListScreen>{
                         return const Center(child: CircularProgressIndicator());
                     }
                     if(snapshot.hasError){
-                        return Center(child: Text("Error: ${snapshot.error}"));
+                        return Center(child: Text("Error al cargar los profesores", style: TextStyle(color: AppColors.grisMedio)
+                        ),
+                      );
                     }
-                    final profesores = snapshot.data!;
+                    final profesores = snapshot.data ?? [];
                     if(profesores.isEmpty){
-                        return const Center(
-                            child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                    Icon(Icons.person_off,
-                                    size: 48, color: AppColors.grisClaro),
-                                    SizedBox(height: 12),
-                                    Text(
-                                        "No hay profesores registarados",
-                                        style: TextStyle(color: AppColors.grisMedio),
-                                    ),
-                                ],
-                            ),
-                        );
+                        return const _SinProfesores();
                     }
-                    return ListView.builder(
+                    return ListView.separated(
                         padding: const EdgeInsets.all(12),
                         itemCount: profesores.length,
-                        itemBuilder: (_, i){
-                            final p = profesores[i];
-                            return Card(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                child: ListTile(
-                                    leading: CircleAvatar(
-                                        backgroundColor: AppColors.grisSuave,
-                                        child: Text(
-                                            _iniciales(p),
-                                            style: const TextStyle(
-                                                color: AppColors.grisOscuro,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 13,
-                                            ),
-                                        ),
-                                    ),
-                                    title: Text(
-                                        "${p.nombre} ${p.apellido}",
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.grisOscuro,
-                                        ),
-                                    ),
-                                    subtitle: Text(
-                                        "DNI: ${p.dni} ${p.anosExperiencia} años exp.",
-                                        style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.grisMedio,
-                                        ),
-                                    ),
-                                    trailing: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children:[
-                                            Container(
-                                                padding: const EdgeInsets.symmetric(
-                                                    horizontal: 8, vertical: 3
-                                                ),
-                                                decoration: BoxDecoration(
-                                                    color: AppColors.primarySoft,
-                                                    borderRadius: BorderRadius.circular(10),
-                                                ),
-                                                child: Text(
-                                                    "${p.anosExperiencia} años",
-                                                    style: const TextStyle(
-                                                        color: AppColors.primary,
-                                                        fontSize: 10,
-                                                        fontWeight: FontWeight.w600,
-                                                    ),
-                                                ),
-                                            ),
-                                            IconButton(
-                                                icon: const Icon(
-                                                    Icons.delete_outline,
-                                                    color: AppColors.error,
-                                                    size: 20,
-                                                ),
-                                                onPressed: () => _eliminar(p.codProfesor!),
-                                            ),
-                                        ],
-
-                                    ),
-                                    onTap: ()async{
-                                        await Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                                builder: (_) => ProfesorDetalleScreen(profesor : p),
-                                            ),
-                                        );
-                                        _cargarProfesores();
-                                    },
-                                ),
-                            );
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, index){
+                          final profesor = profesores[index];
+                          return _ProfesorCard(
+                            profesor: profesor,
+                            onTap: () => _abrirPantalla(
+                              ProfesorDetalleScreen(codProfesor: profesor.codProfesor!),
+                            ),
+                            onDelete: () => _confirmarYEliminar(profesor),
+                          );
                         },
                     );
-                },
+                }
             ),
            floatingActionButton: FloatingActionButton(
-            onPressed: ()async{
-                await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const ProfesorFormScreen()),
-                    );
-                    _cargarProfesores();
-                },
+            onPressed: () => _abrirPantalla(const ProfesorFormScreen()),
                 child: const Icon(Icons.add),
             ), 
          );
     }
+}
+
+class _SinProfesores extends StatelessWidget {
+  const _SinProfesores();
+
+  @override
+  Widget build(BuildContext contex){
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.person_off, size: 48, color: AppColors.grisClaro),
+          SizedBox(height: 12),
+          Text("No hay profesores registrados",
+          style: TextStyle(color: AppColors.grisMedio),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfesorCard extends StatelessWidget{
+  const _ProfesorCard({
+    required this.profesor,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  final Profesor profesor;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  String get _iniciales {
+
+    final nombre = profesor.nombre.isNotEmpty ? profesor.nombre[0] : "";
+    final apellido = profesor.apellido.isNotEmpty ? profesor.apellido[0] : "";
+    return "$nombre$apellido".toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context){
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(
+          backgroundColor: AppColors.grisSuave,
+          child: Text(
+            _iniciales,
+            style: const TextStyle(
+              color: AppColors.grisOscuro,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+          ),
+        ),
+        title: Text(
+          "${profesor.nombre} ${profesor.apellido}",
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppColors.grisOscuro,
+          ),
+        ),
+        subtitle: Text(
+          "DNI: ${profesor.dni}",
+          style: const TextStyle(fontSize: 12, color: AppColors.grisMedio),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                "${profesor.anosExperiencia} años",
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: "Eliminar profesor",
+              icon: const Icon(
+                Icons.delete_outline,
+                color: AppColors.error,
+                size: 20,
+              ),
+              onPressed: onDelete,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

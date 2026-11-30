@@ -2,6 +2,8 @@ import "dart:io";
 import "package:path_provider/path_provider.dart";
 import "package:pdf/pdf.dart";
 import "package:pdf/widgets.dart" as pw;
+import "../core/utils/alquilar_calculos.dart";
+import "../core/utils/fecha_formato.dart";
 import "../models/alumno.dart";
 import "../models/alquilar.dart";
 
@@ -13,13 +15,7 @@ class PdfService{
       final pdf = pw.Document();
 
       //Calcula el coste total de todos los alquileres
-      double totalGeneral = 0;
-      for(final a in alquileres){
-        final inicio = DateTime.parse(a.fechaInicio);
-        final fin = DateTime.parse(a.fechaFin);
-        final dias = fin.difference(inicio).inDays;
-        totalGeneral += dias *a.material.precio;
-      }
+      final totalGeneral = alquileres.fold<double>(0, (suma, alquilar) => suma + alquilar.total,);
 
       pdf.addPage(
         pw.MultiPage(
@@ -43,9 +39,8 @@ class PdfService{
       //Guardado del archivo en el almacenamiento temporal del dispo
 
       final directorio = await getTemporaryDirectory();
-      final nombreArchivo = 
-        "alquilar ${alumno.nombre}_${alumno.apellido}_"
-        "${DateTime.now().millisecondsSinceEpoch}.pdf";
+      final nombreBase = "${alumno.nombre}_${alumno.apellido}".replaceAll(" ", "_");
+      final nombreArchivo = "informe_alquiler_${nombreBase}_${DateTime.now().millisecondsSinceEpoch}.pdf";
         final archivo = File("${directorio.path}/$nombreArchivo");
 
         await archivo.writeAsBytes(await pdf.save());
@@ -75,7 +70,7 @@ class PdfService{
               ),
             ),
             pw.Text("Informe de material alquilado",
-            style: pw.TextStyle(
+            style: const pw.TextStyle(
               fontSize: 12,
               color: PdfColors.grey600,
             ),
@@ -86,6 +81,8 @@ class PdfService{
     }
 
     pw.Widget _construirPiePagina (pw.Context context){
+      const estilo = pw.TextStyle(fontSize: 10, color: PdfColors.grey);
+
       return pw.Container(
         padding: const pw.EdgeInsets.only(top:8),
         decoration: const pw.BoxDecoration(
@@ -97,11 +94,12 @@ class PdfService{
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children:[
             pw.Text(
-              "Generado el ${_formatearFechaHoy()}",
-              style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey),
+              "Generado el ${FechaFormato.paraPantalla(DateTime.now())}",
+              style: estilo,
             ),
             pw.Text(
               "Página ${context.pageNumber} de ${context.pagesCount}",
+              style: estilo,
             ),
           ],
         ),
@@ -184,25 +182,21 @@ class PdfService{
         "Fecha incio",
         "Fecha fin",
         "Días",
-        "PrecioDia",
+        "Precio/día",
         "Total",
       ];
 
       //Filas datos
 
-      final filas = alquileres.map((a){
-        final incio = DateTime.parse(a.fechaInicio);
-        final fin = DateTime.parse(a.fechaFin);
-        final dias = fin.difference(incio).inDays;
-        final total = dias * a.material.precio;
+      final filas = alquileres.map((alquilar){
 
         return[
-          a.material.tipoMaterial,
-          _formatearFecha(inicio),
-          _formatearFecha(fin),
-          "$dias",
-          "${a.material.precio.toStringAsFixed(2)} €",
-          "${total.toStringAsFixed(2)} €",
+          alquilar.material.tipoMaterial,
+          FechaFormato.paraPantalla(alquilar.inicio),
+          FechaFormato.paraPantalla(alquilar.fin),
+          "${alquilar.dias}",
+          "${alquilar.material.precio.toStringAsFixed(2)} €",
+          "${alquilar.total.toStringAsFixed(2)} €",
         ];
       }).toList();
 
@@ -222,18 +216,16 @@ class PdfService{
           //Fila de encabezado
           pw.TableRow(
             decoration : const pw.BoxDecoration(color:PdfColors.grey200),
-            children: encabezados.map((e) =>  _celdaEncabezado(e)).toList(),
+            children: encabezados.map(_celdaEncabezado).toList(),
           ),
           //Fila de datos alternando color de fondo
-          ...filas.asMap().entries.map((entry){
-            final esPar= entry.key % 2 == 0;
-            return pw.TableRow(
+          for(final(indice, fila) in filas.indexed)
+           pw.TableRow(
               decoration: pw.BoxDecoration(
-                color: esPar ? PdfColors.white : PdfColors.grey50,
+                color: indice.isEven ? PdfColors.white : PdfColors.grey50,
               ),
-              children: entry.value.map((e) => _celdaDato(e)).toList(),
-            );
-          }),
+              children: fila.map(_celdaDato).toList(),
+          ),
         ],
       );
     }
@@ -268,32 +260,15 @@ class PdfService{
             color: PdfColors.deepOrange,
             borderRadius: pw.BorderRadius.circular(6),
           ),
-          child: pw.Row(
-            mainAxisSize: pw.MainAxisSize.min,
-            children: [
-              pw.Text(
-                "Total a pagar:",
-                style: pw.TextStyle(
-                  color: PdfColors.white,
-                  fontSize: 13,
-                  fontWeight: pw.FontWeight.bold,
-                ),
+          child: pw.Text(
+            "Total a pagar:",
+             style: pw.TextStyle(
+                color: PdfColors.white,
+                fontSize: 13,
+                fontWeight: pw.FontWeight.bold,
               ),
-            ],
           ),
         ),
       );
-    }
-
-    //Formato de fecha
-
-    String _formatearFecha(DateTime fecha){
-      return "${fecha.day.toString().padLeft(2, "0")}/"
-      "${fecha.month.toString().padLeft(2, "0")}/"
-      "${fecha.year}";
-    }
-
-    String _formatearFechaHoy(){
-      return _formatearFecha(DateTime.now());
     }
 }

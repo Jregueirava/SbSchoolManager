@@ -11,7 +11,7 @@ import "../shared/widgets/horario_hoy_card.dart";
 import "alumnos/alumno_list_screen.dart";
 import "profesores/profesor_list_screen.dart";
 import "clases/clase_list_screen.dart";
-import "../screens/materiales/material_list_screen.dart";
+import "materiales/material_list_screen.dart";
 
 class HomeScreen extends StatefulWidget{
   const HomeScreen({super.key});
@@ -30,16 +30,16 @@ class HomeScreen extends StatefulWidget{
     int _totalClases = 0;
     List<Horario> _horariosHoy =[];
     bool _cargando = true;
-    int _indexNav = 0;
+    bool _hayError = false;
 
-    String get _diaHoy{
-      const dias =[
-        "Lunes", "Martes", "Miércoles",
-        "Juves", "Viernes", "Sábado", "Domingo",
-      ];
-      return dias[DateTime.now().weekday -1];
+    String get _diaHoy => DiasSemana.todos[DateTime.now().weekday - 1];
+
+    String get _resumenHoy{
+      final cantidad = _horariosHoy.length;
+      final clases = cantidad == 1 ? "1 clase" : "$cantidad clases";
+
+      return "Hoy es $_diaHoy · $clases";
     }
-
     @override
     void initState(){
       super.initState();
@@ -48,41 +48,115 @@ class HomeScreen extends StatefulWidget{
 
     Future<void> _cargarDatos()async{
       try{
-        final resultados = await Future.wait({
+        // Las cuatro peticiones se lanzan a la vex y se espera a todas.
+        final(alumnos, profesores, clases, horarios) = await(
           _alumnoService.obtenerTodos(),
           _profesorService.obtenerTodos(),
+          _claseService.obtenerTodas(),
+          _horarioService.obtenerTodos(),
+        ).wait;
 
-        });
+        final horariosDeHoy = horarios.where((horario) => horario.dia == _diaHoy)
+            .toList()
+            ..sort((a, b) => a.hora.compareTo(b.hora));
+        
+        if(!mounted) return;
+
         setState((){
-          _totalAlumnos = resultados[0].length;
-           _totalProfesores = resultados[1].length;
-            _totalClases = resultados[2].length;
-            _horariosHoy = (resultados[3]as List<Horario>)
-            .where((h) => h.dia == _diaHoy).toList();
-            _cargando = false;
+          _totalAlumnos = alumnos.length;
+          _totalProfesores = profesores.length;
+          _totalClases = clases.length;
+          _horariosHoy = horariosDeHoy;
+          _hayError = false;
+          _cargando = false;
         });
       } catch(_){
-        setState(()=> _cargando=false);
+        if(!mounted) return;
+        setState((){
+          _hayError = true;
+          _cargando = false;
+        });
       }
     }
+
+    void _reintentar(){
+      setState(() => _cargando = true);
+      _cargarDatos();
+    }
+
+    // Abre una pantalla y, al volver, recarga los contadores del panel
+    Future<void> _abrirPantalla(Widget pantalla) async {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => pantalla),
+      );
+
+      if(!mounted) return;
+
+      _cargarDatos();
+    }
+
+    void _onDestinoSeleccionado(int indice){
+      final pantalla = switch (indice){
+        1 => const AlumnoListScreen(),
+        2 => const ClaseListScreen(),
+        3 => const MaterialListScreen(),
+        _ => null,
+      };
+
+      if(pantalla != null){
+        _abrirPantalla(pantalla);
+      }
+    }
+
+
     @override
     Widget build (BuildContext context){
       return Scaffold(
         backgroundColor: AppColors.grisFondo,
-        body: _cargando
-          ? const Center(child: CircularProgressIndicator())
-          : CustomScrollView(
-            slivers: [
-              _buildSilverAppBar(),
-              SliverToBoxAdapter(child:_buildAccesoRapido()),
-              SliverToBoxAdapter(child:_buildHoySection()),
-            ],
-          ) ,
+        body: _buildBody(),
           bottomNavigationBar: _buildBottomNav(),
        );
     }
 
-    Widget _buildSilverAppBar(){
+    Widget _buildBody(){
+      if(_cargando){
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      if(_hayError){
+        return _buildError();
+      }
+
+      return CustomScrollView(
+        slivers: [
+          _buildSliverAppBar(),
+          SliverToBoxAdapter(child: _buildAccesoRapido()),
+          SliverToBoxAdapter(child: _buildHoySection()),
+        ],
+      );
+    }
+
+    Widget _buildError(){
+      return Center(
+        child: Column(
+          children: [
+            const Icon(Icons.cloud_off, size: 48, color: AppColors.grisClaro),
+            const SizedBox(height: 12),
+            const Text(
+              "No se pudieron cargar los datos",
+              style: TextStyle(color: AppColors.grisMedio),
+           ),
+           const SizedBox(height: 12),
+            FilledButton(
+             onPressed: _reintentar,
+              style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+              child: const Text("Reintentar"),
+            ),
+          ], 
+        ),
+      );
+    }
+
+    Widget _buildSliverAppBar(){
       return SliverAppBar(
         expandedHeight: 210,
         pinned: true,
@@ -112,33 +186,32 @@ class HomeScreen extends StatefulWidget{
                   const Text(
                   "¡Bienvendio!",
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: AppColors.primarySoft,
                     fontSize: 14,
                   ),
                 ),
                 const Text(
                   "Panel principal",
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.blanco,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  "Hoy es $_diaHoy"
-                  "${_horariosHoy.length} clases",
+                 _resumenHoy,
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: AppColors.blanco,
                     fontSize: 12,
                   ),
                 ),
               ],
             ),
             CircleAvatar(
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: AppColors.blanco.withValues(alpha: 0.2),
               child: const Icon(
                 Icons.notifications_outlined,
-                color: Colors.white,
+                color: AppColors.blanco,
               ),
             ),
           ],
@@ -182,45 +255,28 @@ class HomeScreen extends StatefulWidget{
                 color: AppColors.primarySoft,
                 titulo: "Alumnos",
                 subtitulo: "Gestión completa",
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const AlumnoListScreen()),
-                  ),
+                onTap: () => _abrirPantalla(const AlumnoListScreen()),
                 ),
                 MenuCard(
                   icono: Icons.person,
                   color: AppColors.grisSuave,
                   titulo: "Profesores",
                   subtitulo: "Equipo docente",
-                  onTap: ()=> Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_)=> const ProfesorListScreen()),
-
-                    ),
-                  ),
+                  onTap: ()=> _abrirPantalla(const ProfesorListScreen()),
+                ),
                 MenuCard(
                   icono: Icons.skateboarding,
                   color: AppColors.primarySoft,
                   titulo: "Clases",
                   subtitulo: "Street Ramp Freestyle",
-                  onTap: ()=> Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_)=> const ClaseListScreen()),
-                    ),
+                  onTap: ()=> _abrirPantalla(const ClaseListScreen()),
                   ),
                   MenuCard(
                     icono: Icons.inventory_2,
                     color: AppColors.grisSuave,
                     titulo: "Material",
                     subtitulo: "Gestion de alquileres",
-                    onTap: ()=> Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_)=> const MaterialListScreen()),
-            ),
+                    onTap: ()=> _abrirPantalla(const MaterialListScreen()),
            ),
          ],
         ),
@@ -243,29 +299,29 @@ class HomeScreen extends StatefulWidget{
             ),
             const SizedBox (height: 10),
             if(_horariosHoy.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.blanco,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.event_available,
-                      color: AppColors.grisClaro),
-                    SizedBox(width: 8),
-                    Text(
-                      "No hay clases programadas hoy",
-                      style: TextStyle(color: AppColors.grisMedio),
-                    ),
-                  ],
-                ),
-              ) 
-              else
-                 ... _horariosHoy.map(
-                    (h) => HorarioHoyCard(horario: h),
-                  ),
+            _buildSinClases()
+            else
+            ..._horariosHoy.map((horario) => HorarioHoyCard(horario: horario)),
+          ],
+        ),
+      );
+    }
+
+    Widget _buildSinClases(){
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.blanco,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.event_available, color: AppColors.grisClaro),
+            SizedBox(width: 8),
+            Text("No hay clases programadas hoy", 
+            style: TextStyle(color: AppColors.grisMedio),
+            ),
           ],
         ),
       );
@@ -273,8 +329,9 @@ class HomeScreen extends StatefulWidget{
 
     Widget _buildBottomNav(){
       return NavigationBar(
-        selectedIndex: _indexNav,
-        onDestinationSelected: (i)=> setState(()=> _indexNav=i),
+        // Inicio siempre queda marcado: las demás pestañas abren su pantalla encima y, al volver atrás, se regresa aquí
+        selectedIndex: 0,
+        onDestinationSelected: _onDestinoSeleccionado,
         destinations: const[
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

@@ -15,6 +15,17 @@ class HorarioService {
     throw Exception("Error al cargar horarios: ${response.statusCode}");
   }
 
+  Future<List<Horario>> obtenerTodos() async{
+    final response = await http.get(Uri.parse(ApiConfig.horarios));
+
+    if(response.statusCode == 200){
+      final List<dynamic> jsonList = jsonDecode(response.body);
+
+      return jsonList.map((json) => Horario.fromJson(json)).toList();
+    }
+    throw Exception("Error al cargar horarios: ${response.statusCode}");
+  }
+
   Future<Horario> crear (Horario horario) async{
     final response = await http.post(
       Uri.parse(ApiConfig.horarios),

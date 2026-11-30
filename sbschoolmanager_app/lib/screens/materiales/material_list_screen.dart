@@ -8,7 +8,8 @@ import "material_form_screen.dart";
 class MaterialListScreen extends StatefulWidget {
   const MaterialListScreen({super.key, required this.alumno});
 
-  final Alumno alumno;
+  // si es null se muestra el material de todos los alumnos.
+  final Alumno? alumno;
 
   @override
   State<MaterialListScreen> createState() => _MaterialListScreenState();
@@ -25,7 +26,11 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
   }
 
   Future<List<Material>> _loadMateriales(){
-    return _materialService.obtenerPorAlumno(widget.alumno.codAlumno!);
+    final alumno = widget.alumno;
+    if(alumno == null){
+      return _materialService.obtenerTodos();
+    }
+    return _materialService.obtenerPorAlumno(alumno.codAlumno!);
   }
 
   void _reaload(){
@@ -35,12 +40,12 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
   }
 
   Future<void> _openForm({Material? material}) async{
+    final alumno = material?.alumno ?? widget.alumno;
+    if(alumno == null) return;
+
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => MaterialFormScreen(
-          alumno: widget.alumno,
-          material: material,
-        ),
+        builder: (_) => MaterialFormScreen(alumno: alumno, material: material),
       ),
     );
 
@@ -84,16 +89,22 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
     }
   }
 
+  String get _titulo {
+    final alumno = widget.alumno;
+
+    return alumno == null ? "Material" : "Material de ${alumno.nombre}";
+  }
+
   @override
   Widget build(BuildContext context){
     return Scaffold(
       backgroundColor: AppColors.grisFondo,
       appBar: AppBar(
-        title: Text("Material de ${widget.alumno.nombre}"),
+        title: Text(_titulo),
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.blanco,
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: widget.alumno == null ? null :FloatingActionButton(
         onPressed: _openForm,
         backgroundColor: AppColors.primary,
         foregroundColor: AppColors.blanco,
@@ -134,6 +145,7 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
               final material = materiales[index];
               return _MaterialCard(
                 material: material,
+                mostrarAlumno: widget.alumno == null,
                 onTap: () => _openForm(material: material),
                 onDelete: () => _confirmAndDelete(material),
               );
@@ -150,11 +162,13 @@ class _MaterialCard extends StatelessWidget {
     required this.material,
     required this.onTap,
     required this.onDelete,
+    this.mostrarAlumno = false,
   });
 
   final Material material;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final bool mostrarAlumno;
 
   String get _tiempoTexto{
     return material.tiempo == 1 ? "1 día" : "${material.tiempo} dias";
@@ -178,7 +192,12 @@ class _MaterialCard extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          "${material.precio.toStringAsFixed(2)} € · $_tiempoTexto",
+          [
+            if(mostrarAlumno)
+            "${material.alumno.nombre} ${material.alumno.apellido}",
+            "${material.precio.toStringAsFixed(2)} €",
+            _tiempoTexto,
+          ].join(" · "),
           style: const TextStyle(color: AppColors.grisMedio),
         ),
         trailing: IconButton(

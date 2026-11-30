@@ -4,6 +4,7 @@ import "../../core/utils/fecha_formato.dart";
 import "../../models/alquilar.dart";
 import "../../models/alumno.dart";
 import "../../services/alquilar_service.dart";
+import "../../core/utils/alquilar_calculos.dart";
 import "alquilar_form_screen.dart";
 
 class InformeAlquilerScreen extends StatefulWidget {
@@ -116,22 +117,6 @@ class _InformeAlquilerScreenState extends State<InformeAlquilerScreen>{
   }
 }
 
-// Convierte fecha en medianoche UTC para comparar días sin problemas de horario con cambio de hora
-DateTime _soloFecha(DateTime fecha){
-  return DateTime.utc(fecha.year, fecha.month, fecha.day);
-}
-
-// Cálculos de fechas y estado de un alquiler, solo para esta screen
-extension _AlquilarInforme on Alquilar {
-  DateTime get inicio => _soloFecha(DateTime.parse(fechaInicio));
-  DateTime get fin => _soloFecha(DateTime.parse(fechaFin));
-
-  int get dias => fin.difference(inicio).inDays;
-
-  // El alquiler está activo mientras no llegue a la fecha de fin
-  bool get estaActivo => !fin.isBefore(_soloFecha(DateTime.now()));
-}
-
 class _ResumenAlquileres extends StatelessWidget {
   const _ResumenAlquileres({required this.alquileres});
 
@@ -140,7 +125,7 @@ class _ResumenAlquileres extends StatelessWidget {
   @override
   Widget build(BuildContext context){
     final activos = alquileres.where((alquilar) => alquilar.estaActivo).length;
-    final importeTotal = alquileres.fold<double>(0, (total, alquilar) => total + alquilar.material.precio,);
+    final importeTotal = alquileres.fold<double>(0, (total, alquilar) => total + alquilar.total,);
     
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -248,11 +233,16 @@ class _AlquilerCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    "${material.precio.toStringAsFixed(2)} €",
+                    "${alquilar.total.toStringAsFixed(2)} €",
                     style: const TextStyle(
                       color: AppColors.grisOscuro,
                       fontWeight: FontWeight.bold,
                     ),
+                  ),
+                  Text(
+                    "${material.precio.toStringAsFixed(2)} €/día",
+                    style: const TextStyle(color: AppColors.grisMedio,fontSize: 11,
+                     ),
                   ),
                   const SizedBox(height: 4),
                   _EstadoBadge(activo: alquilar.estaActivo),

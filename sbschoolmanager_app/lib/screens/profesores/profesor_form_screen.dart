@@ -13,7 +13,7 @@ class ProfesorFormScreen extends StatefulWidget{
 }
 
 class _ProfesorFormScreenState extends State<ProfesorFormScreen>{
-  static final _dniPattern = RegExp(r'^[0-9XYZxyz] [0-9] {7} [A-Za-z]$');
+  static final _dniPattern = RegExp(r"^[0-9XYZxyz][0-9]{7}[A-Za-z]$");
 
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
@@ -40,19 +40,21 @@ class _ProfesorFormScreenState extends State<ProfesorFormScreen>{
 
     setState(() => _isSaving =  true);
 
-    try{
+    
       final profesor = Profesor(
         nombre: _nombreController.text.trim(),
         apellido: _apellidoController.text.trim(),
         dni: _dniController.text.trim().toUpperCase(),
         anosExperiencia: int.parse(_experienciaController.text),
       );
-      if(!mounted) return;
-      Navigator.of(context).pop(true);
+      try{
+        await _profesorService.crear(profesor);
+        if(!mounted) return;
+        Navigator.of(context).pop(true);
     } catch(_){
-      if(!mounted) return;
-      setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+        if(!mounted) return;
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("No se pudo guardar el profesor")),
         );
     }
@@ -117,6 +119,7 @@ class _ProfesorFormScreenState extends State<ProfesorFormScreen>{
                 labelText: "Apellido",
                 border: OutlineInputBorder(),
               ) ,
+              validator: _validateRequired,
             ),
             const SizedBox(height: 16),
             TextFormField(
