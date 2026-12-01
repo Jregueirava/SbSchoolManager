@@ -1,30 +1,37 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import "package:flutter/material.dart";
+import "package:flutter_test/flutter_test.dart";
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:sbschoolmanager_app/main.dart';
+import "package:sbschoolmanager_app/models/clase_skate.dart";
+import "package:sbschoolmanager_app/models/horario.dart";
+import "package:sbschoolmanager_app/models/profesor.dart";
+import "package:sbschoolmanager_app/shared/widgets/horario_hoy_card.dart";
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets("HorarioHoyCard muestra hora, clase y profesor", (tester) async {
+    final horario = Horario(
+      claseSkate: ClaseSkate(
+        profesor: Profesor(
+          nombre: "Jesus",
+          apellido: "Regueira",
+          dni: "13579246X",
+          anosExperiencia: 8,
+        ),
+        tipoClase: "Street Skate",
+        tarifa: 25,
+      ),
+      dia: "Lunes",
+      hora: "18:00:00",
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: HorarioHoyCard(horario: horario)),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // La hora se muestra sin segundos.
+    expect(find.text("18:00"), findsOneWidget);
+    expect(find.text("Street Skate"), findsOneWidget);
+    expect(find.text("Prof. Jesus Regueira"), findsOneWidget);
   });
 }
