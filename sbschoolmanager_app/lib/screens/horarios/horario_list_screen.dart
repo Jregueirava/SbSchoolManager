@@ -34,6 +34,7 @@ class _HorarioListScreenState extends State<HorarioListScreen> {
     return horarios;
   }
 
+  //Ordena por día de la semana y dentro del día por hora
   int _compararHorarios(Horario a, Horario b){
     final porDia = DiasSemana.indiceDe(a.dia).compareTo(DiasSemana.indiceDe(b.dia),
     );
@@ -63,7 +64,7 @@ class _HorarioListScreenState extends State<HorarioListScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text("Eliminar hoario"),
-        content: Text("Seguro que quieres eliminar el horario del ${horario.dia}?",
+        content: Text("¿Seguro que quieres eliminar el horario del ${horario.dia}?",
         ),
         actions: [
           TextButton(
@@ -128,6 +129,16 @@ class _HorarioListScreenState extends State<HorarioListScreen> {
                     )
                   );
                 }
+                final horarios = snapshot.data ?? [];
+
+                if(horarios.isEmpty){
+                  return const Center(
+                    child: Text(
+                      "Esta clase todavía no tiene horarios",
+                      style: TextStyle(color: AppColors.grisMedio),
+                    ),
+                  );
+                }
 
                 return ListView.separated(
                   padding: const EdgeInsets.all(16),
@@ -187,7 +198,8 @@ class _ClaseHeader extends StatelessWidget {
   }
 }
 
-class _HorarioCard extends StatelessWidget {
+
+class _HorarioCard extends StatelessWidget{
   const _HorarioCard({required this.horario, required this.onDelete});
 
   final Horario horario;
@@ -199,32 +211,32 @@ class _HorarioCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context){
-    return Card(
-      color: AppColors.blanco,
-      child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: AppColors.primarySoft,
-          child: Icon(Icons.schedule, color: AppColors.primary),
-        ),
-        title: Text(
-          horario.dia,
-          style: const TextStyle(
-            color: AppColors.grisOscuro,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          _horaCorta,
-          style: const TextStyle(color: AppColors.grisMedio),
-        ),
-        trailing: IconButton(
-          tooltip: "Eliminar horario",
-          icon: const Icon(Icons.delete_outline),
-          color: AppColors.grisMedio,
-          onPressed: onDelete,
+  Widget build(BuildContext context) {
+   return Card(
+    color: AppColors.blanco,
+    child: ListTile(
+      leading: const CircleAvatar(
+        backgroundColor: AppColors.primarySoft,
+        child: Icon(Icons.schedule, color: AppColors.primary),
+      ),
+      title: Text(
+        horario.dia,
+        style: const TextStyle(
+          color: AppColors.grisOscuro,
+          fontWeight: FontWeight.w600,
         ),
       ),
-    );
+      subtitle: Text(
+        _horaCorta,
+        style: const TextStyle(color: AppColors.grisMedio),
+      ),
+      trailing: IconButton(
+        tooltip: "Eliminar horario",
+        icon: const Icon(Icons.delete_outline),
+        color: AppColors.grisMedio,
+        onPressed: onDelete,
+      ),
+    ),
+   );
   }
 }

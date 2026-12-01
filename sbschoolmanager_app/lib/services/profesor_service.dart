@@ -1,41 +1,29 @@
-
-import "dart:convert";
-import "package:http/http.dart" as http;
 import "../config/api_config.dart";
+import "../core/network/http_client.dart";
 import "../models/profesor.dart";
 
 class ProfesorService {
+  final _client = HttpClient();
 
-  Future<List<Profesor>> obtenerTodos() async{
-    final response = await http.get(Uri.parse(ApiConfig.profesores));
-
-    if(response.statusCode == 200){
-      final List<dynamic> jsonList = jsonDecode(response.body);
-      return jsonList.map((json) => Profesor.fromJson(json)).toList();
-    } else{
-        throw Exception("Error al cargar profesores: ${response.statusCode}");
-    }
+  Future<List<Profesor>> obtenerTodos() async {
+    final data = await _client.get(ApiConfig.profesores);
+    return (data as List)
+        .map((json) => Profesor.fromJson(json as Map<String, dynamic>))
+        .toList();
   }
 
-  Future <Profesor> crear(Profesor profesor) async{
-    final response = await http.post(Uri.parse(ApiConfig.profesores),
-    headers: {"Content-Type": "application/json"},
-    body: jsonEncode(profesor.toJson()),
-    );
-
-    if(response.statusCode == 200){
-      return Profesor.fromJson(jsonDecode(response.body));
-    } else{
-      throw Exception("Error al crear profesor: ${response.statusCode}");
-    }
+  /// Un profesor por su código. Necesita GET /api/profesores/{id}.
+  Future<Profesor> obtenerPorId(int id) async {
+    final data = await _client.get("${ApiConfig.profesores}/$id");
+    return Profesor.fromJson(data as Map<String, dynamic>);
   }
 
-  Future <void> eliminar(int id) async{
-    final response = await http.delete(Uri.parse("${ApiConfig.profesores}/$id"),
-    );
+  Future<Profesor> crear(Profesor profesor) async {
+    final data = await _client.post(ApiConfig.profesores, profesor.toJson());
+    return Profesor.fromJson(data as Map<String, dynamic>);
+  }
 
-    if(response.statusCode != 204){
-      throw Exception("Error al eliminar profesor: ${response.statusCode}");
-    }
+  Future<void> eliminar(int id) async {
+    await _client.delete("${ApiConfig.profesores}/$id");
   }
 }

@@ -1,7 +1,7 @@
 
 import "dart:async";
 import "dart:convert";
-import "dart:io";
+import "dart:io" show SocketException;
 import "package:http/http.dart" as http;
 import "../errors/app_exception.dart";
 
@@ -17,50 +17,60 @@ class HttpClient {
 
   //GET
   Future<dynamic>get(String url)async{
-    try{
-    final response = await http.get(Uri.parse(url), headers: _headers).timeout(_timeout);
+  final response = await _enviar(
+      () => http.get(Uri.parse(url), headers: _headers),
+    );
     return _procesarRespuesta(response);
-  }on SocketException{
-    throw const NetworkException();
-  } on TimeoutException{
-    throw const NetworkException();
-  }
+
   }
 
   //POST
   Future<dynamic> post(String url, Map<String, dynamic>body)async{
-    try{
-      final response = await http.post(Uri.parse(url), headers: _headers, body: jsonEncode(body)).timeout(_timeout);
-      return _procesarRespuesta(response);
-    } on SocketException{
-      throw const NetworkException();
-    } on TimeoutException{
-      throw const NetworkException();
-    }
+  final response = await _enviar(
+      () => http.post(
+        Uri.parse(url),
+        headers: _headers,
+        body: jsonEncode(body),
+      ),
+    );
+    return _procesarRespuesta(response);
+
   }
 
   //PUT
   Future<dynamic> put(String url, Map<String, dynamic>body) async{
-    try{
-      final response = await http.put(Uri.parse(url), headers: _headers, body: jsonEncode(body)).timeout(_timeout);
-      return _procesarRespuesta(response);
-    } on SocketException{
-      throw const NetworkException();
-    } on TimeoutException{
-      throw const NetworkException();
-    }
+  final response = await _enviar(
+      () => http.put(
+        Uri.parse(url),
+        headers: _headers,
+        body: jsonEncode(body),
+      ),
+    );
+    return _procesarRespuesta(response);
+
   }
 
   //DELETE
   Future<void> delete(String url) async{
-    try{
-      final response = await http.delete(Uri.parse(url), headers: _headers).timeout(_timeout);
-      if(response.statusCode !=204){
-        _procesarRespuesta(response);
-      }
-    } on SocketException{
+  final response = await _enviar(
+      () => http.delete(Uri.parse(url), headers: _headers),
+    );
+
+    if (response.statusCode != 204) {
+      _procesarRespuesta(response);
+    }
+
+  }
+
+  // Lanza la petición y convierte los fallos de conexión en NeteorkException
+    Future<http.Response> _enviar(Future<http.Response> Function() peticion,) async {
+    try {
+      return await peticion().timeout(_timeout);
+    } on SocketException {
       throw const NetworkException();
-    } on TimeoutException{
+    } on TimeoutException {
+      throw const NetworkException();
+    } on http.ClientException {
       throw const NetworkException();
     }
   }
@@ -71,9 +81,9 @@ class HttpClient {
     switch(response.statusCode){
       case 200:
       case 201:
-      return jsonDecode(response.body);
+      return jsonDecode(utf8.decode(response.bodyBytes));
       case 400: 
-      throw ValidationException(response.body);
+      throw ValidationException(_extraerDetalle(response));
       case 404:
       throw const NotFoundException("recurso no encontrado");
       case 500:
@@ -81,4 +91,19 @@ class HttpClient {
       throw ServerException(response.statusCode);
     }
   }
+
+  // Saca un texto legible de un error 400: el campo message si el servidor lo envía, o el propio texto si no es JSON
+    String _extraerDetalle(http.Response response) {
+    const sinDetalle = "revisa los campos";
+    final texto = utf8.decode(response.bodyBytes).trim();
+
+    try {
+      final json = jsonDecode(texto);
+      final mensaje = json is Map ? json["message"] : null;
+      return mensaje is String && mensaje.isNotEmpty ? mensaje : sinDetalle;
+    } on FormatException {
+      return texto.isEmpty ? sinDetalle : texto;
+    }
+  }
+
 }

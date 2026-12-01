@@ -41,7 +41,7 @@ class _HorarioFormScreenState extends State<HorarioFormScreen> {
       initialTime: _hora ?? const TimeOfDay(hour: 18, minute: 0),
     );
 
-    if(picked == null) return;
+    if(picked == null || !mounted) return;
 
     setState((){
       _hora = picked;
@@ -82,7 +82,6 @@ class _HorarioFormScreenState extends State<HorarioFormScreen> {
     return Scaffold(
       backgroundColor: AppColors.grisFondo,
       appBar: AppBar(
-        title: AppBar(
           title: const Text("Nuevo horario"),
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.blanco,
@@ -145,7 +144,6 @@ class _HorarioFormScreenState extends State<HorarioFormScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 }

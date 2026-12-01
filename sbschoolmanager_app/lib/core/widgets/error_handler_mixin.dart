@@ -1,12 +1,13 @@
 
 import "package:flutter/material.dart";
+import "../../config/app_colors.dart";
 import "../errors/app_exception.dart";
 
 //Centralizción de lógica para no repetir en las pantallas
 
 mixin ErrorHandlerMixin< T extends StatefulWidget> on State<T> {
 
-  bool guradando = false;
+  bool guardando = false;
 
   //Ejecuta una operación asíncrona mostrando un spinner y capturando cualquier error con un SnackBar
 
@@ -28,6 +29,8 @@ mixin ErrorHandlerMixin< T extends StatefulWidget> on State<T> {
       if (mounted) _mostrarError(e.mensaje, icono: Icons.cloud_off);
     } on AppException catch(e){
       if(mounted) _mostrarError(e.mensaje);
+    } catch(_){
+      if(mounted) _mostrarError("Ha ocurrido un error inesperado");
     } finally{
       if(mounted) setState(() => guardando = false);
     }
@@ -37,12 +40,14 @@ mixin ErrorHandlerMixin< T extends StatefulWidget> on State<T> {
   void _mostrarExito(String mensaje){
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(children:[
-          const Icon(Icons.check_circle, color: Colors.white),
+        content: Row(
+          children:[
+          const Icon(Icons.check_circle, color: AppColors.blanco),
           const SizedBox(width: 8),
           Text(mensaje),
-        ]),
-        backgroundColor:Colors.green,
+        ],
+      ),
+        backgroundColor: AppColors.exito,
         duration: const Duration(seconds:2),
       ),
     );
@@ -51,18 +56,19 @@ mixin ErrorHandlerMixin< T extends StatefulWidget> on State<T> {
   void _mostrarError(String mensaje, {IconData icono = Icons.error_outline}){
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(children: 
-        [
-          Icon(icono, color: Colors.white),
+        content: Row(
+          children: [
+          Icon(icono, color: AppColors.blanco),
           const SizedBox(width: 8),
           Expanded(child: Text(mensaje)),
 
-        ]),
-        backgroundColor: Colors.red,
+        ],
+        ),
+        backgroundColor: AppColors.error,
         duration: const Duration(seconds:4),
         action: SnackBarAction(
           label: "Ok",
-          textColor:Colors.white,
+          textColor:AppColors.blanco,
           onPressed: ()=> 
             ScaffoldMessenger.of(context).hideCurrentSnackBar(),
         ),

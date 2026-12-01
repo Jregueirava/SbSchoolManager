@@ -1,46 +1,31 @@
-import "dart:convert";
-import "package:http/http.dart" as http;
 import "../config/api_config.dart";
+import "../core/network/http_client.dart";
 import "../models/clase_skate.dart";
 
-class ClaseSkateService{
-  Future<List<ClaseSkate>> obtenerTodas() async{
-    final response = await http.get(Uri.parse(ApiConfig.clases));
-    if(response.statusCode == 200){
-      final List<dynamic> jsonList = jsonDecode(response.body);
-      return jsonList.map((json)=> ClaseSkate.fromJson(json)).toList();
-    }
-    throw Exception("Error al cargar clases: ${response.statusCode}");
+class ClaseSkateService {
+  final _client = HttpClient();
+
+  Future<List<ClaseSkate>> obtenerTodas() async {
+    final data = await _client.get(ApiConfig.clases);
+    return (data as List)
+        .map((json) => ClaseSkate.fromJson(json as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<ClaseSkate> crear(ClaseSkate clase) async{
-    final response = await http.post(Uri.parse(ApiConfig.clases),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode(clase.toJson()),
-      );
-    if(response.statusCode == 200){
-      return ClaseSkate.fromJson(jsonDecode(response.body));
-    }
-    throw Exception("Error al crear clase: ${response.statusCode}");
+  Future<ClaseSkate> crear(ClaseSkate clase) async {
+    final data = await _client.post(ApiConfig.clases, clase.toJson());
+    return ClaseSkate.fromJson(data as Map<String, dynamic>);
   }
 
-  Future<ClaseSkate> actualizar(ClaseSkate clase) async{
-    final response = await http.put(
-      Uri.parse("${ApiConfig.clases}/${clase.codClaseSkate}"),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode(clase.toJson()),
+  Future<ClaseSkate> actualizar(ClaseSkate clase) async {
+    final data = await _client.put(
+      "${ApiConfig.clases}/${clase.codClaseSkate}",
+      clase.toJson(),
     );
-    if(response.statusCode == 200){
-      return ClaseSkate.fromJson(jsonDecode(response.body));
-    }
-    throw Exception("Error al actualizar clase: ${response.statusCode}");
+    return ClaseSkate.fromJson(data as Map<String, dynamic>);
   }
 
-  Future<void> eliminar(int id) async{
-    final response = await http.delete(Uri.parse("${ApiConfig.clases}/$id"));
-
-    if(response.statusCode !=204){
-      throw Exception("Error al eliminar clase: ${response.statusCode}");
-    }
+  Future<void> eliminar(int id) async {
+    await _client.delete("${ApiConfig.clases}/$id");
   }
 }

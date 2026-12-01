@@ -1,48 +1,34 @@
-import "dart:convert";
-import "package:http/http.dart" as http;
 import "../config/api_config.dart";
+import "../core/network/http_client.dart";
 import "../models/horario.dart";
 
 class HorarioService {
-  Future <List<Horario>> obtenerPorClase(int codClase) async {
-    final response = await http.get(
-      Uri.parse("${ApiConfig.horarios}/clase/$codClase"),
-    );
-    if (response.statusCode == 200){
-      final List<dynamic> jsonList = jsonDecode(response.body);
-      return jsonList.map((json)=> Horario.fromJson(json)).toList(); 
-    }
-    throw Exception("Error al cargar horarios: ${response.statusCode}");
+  final _client = HttpClient();
+
+  /// Todos los horarios de la escuela. GET /api/horarios
+  Future<List<Horario>> obtenerTodos() async {
+    final data = await _client.get(ApiConfig.horarios);
+    return _aLista(data);
   }
 
-  Future<List<Horario>> obtenerTodos() async{
-    final response = await http.get(Uri.parse(ApiConfig.horarios));
-
-    if(response.statusCode == 200){
-      final List<dynamic> jsonList = jsonDecode(response.body);
-
-      return jsonList.map((json) => Horario.fromJson(json)).toList();
-    }
-    throw Exception("Error al cargar horarios: ${response.statusCode}");
+  /// Los horarios de una clase. GET /api/horarios/clase/{codClase}
+  Future<List<Horario>> obtenerPorClase(int codClase) async {
+    final data = await _client.get("${ApiConfig.horarios}/clase/$codClase");
+    return _aLista(data);
   }
 
-  Future<Horario> crear (Horario horario) async{
-    final response = await http.post(
-      Uri.parse(ApiConfig.horarios),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode(horario.toJson()),
-    );
-    if(response.statusCode == 200){
-      return Horario.fromJson(jsonDecode(response.body));
-    }
-    throw Exception("Error al crear horario: ${response.statusCode}");
+  Future<Horario> crear(Horario horario) async {
+    final data = await _client.post(ApiConfig.horarios, horario.toJson());
+    return Horario.fromJson(data as Map<String, dynamic>);
   }
 
-  Future<void> eliminar(int id) async{
-    final response =
-      await http.delete(Uri.parse("${ApiConfig.horarios}/$id"));
-    if(response.statusCode !=204){
-      throw Exception("Error al eliminar horario: ${response.statusCode}");
-    }  
+  Future<void> eliminar(int id) async {
+    await _client.delete("${ApiConfig.horarios}/$id");
+  }
+
+  List<Horario> _aLista(dynamic data) {
+    return (data as List)
+        .map((json) => Horario.fromJson(json as Map<String, dynamic>))
+        .toList();
   }
 }

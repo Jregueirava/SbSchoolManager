@@ -39,7 +39,8 @@ class _ProfesorListScreenState extends State<ProfesorListScreen>{
         final confirmado = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text(
+            title: const Text("Eliminar profesor"),
+            content: Text(
               "¿Seguro que quieres eliminar a" 
               "${profesor.nombre} ${profesor.apellido}?",
             ),

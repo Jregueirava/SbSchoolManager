@@ -6,7 +6,7 @@ import "../../services/material_service.dart";
 import "material_form_screen.dart";
 
 class MaterialListScreen extends StatefulWidget {
-  const MaterialListScreen({super.key, required this.alumno});
+  const MaterialListScreen({super.key,  this.alumno});
 
   // si es null se muestra el material de todos los alumnos.
   final Alumno? alumno;
@@ -18,6 +18,12 @@ class MaterialListScreen extends StatefulWidget {
 class _MaterialListScreenState extends State<MaterialListScreen>{
   final _materialService = MaterialService();
   late Future<List<Material>> _materialesFuture;
+
+   String get _titulo {
+    final alumno = widget.alumno;
+
+    return alumno == null ? "Material" : "Material de ${alumno.nombre}";
+  }
 
   @override
   void initState(){
@@ -33,7 +39,7 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
     return _materialService.obtenerPorAlumno(alumno.codAlumno!);
   }
 
-  void _reaload(){
+  void _reload(){
     setState((){
       _materialesFuture = _loadMateriales();
     });
@@ -50,7 +56,7 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
     );
 
     if(saved == true){
-      _reaload();
+      _reload();
     }
   }
 
@@ -69,7 +75,7 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text("Elimianr"),
+            child: const Text("Eliminar"),
           ),
         ],
       ),
@@ -80,19 +86,13 @@ class _MaterialListScreenState extends State<MaterialListScreen>{
     try{
       await _materialService.eliminar(material.codMaterial!);
       if(!mounted) return;
-      _reaload();
+      _reload();
     } catch(_){
       if(!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("No se pudo eliminar el material")),
       );
     }
-  }
-
-  String get _titulo {
-    final alumno = widget.alumno;
-
-    return alumno == null ? "Material" : "Material de ${alumno.nombre}";
   }
 
   @override
@@ -171,7 +171,7 @@ class _MaterialCard extends StatelessWidget {
   final bool mostrarAlumno;
 
   String get _tiempoTexto{
-    return material.tiempo == 1 ? "1 día" : "${material.tiempo} dias";
+    return material.tiempo == 1 ? "1 día" : "${material.tiempo} días";
   }
 
   @override

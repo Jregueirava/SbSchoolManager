@@ -2,7 +2,7 @@ import "package:flutter/material.dart";
 import "../../config/app_colors.dart";
 import "../../models/clase_skate.dart";
 import "../../services/clase_skate_service.dart";
-import "../clases/clase_form_screen.dart";
+import "clase_form_screen.dart";
 import "../profesores/profesor_detalle_screen.dart";
 import "../profesores/profesor_form_screen.dart";
 import "../horarios/horario_list_screen.dart";
@@ -23,7 +23,7 @@ class _ClaseListScreenState extends State<ClaseListScreen>{
     super.initState();
     _clasesFuture = _claseService.obtenerTodas();
   }
-  void _realoadClases(){
+  void _reloadClases(){
     setState((){
       _clasesFuture = _claseService.obtenerTodas();
     });
@@ -33,7 +33,7 @@ class _ClaseListScreenState extends State<ClaseListScreen>{
     final created = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const ClaseFormScreen()),
     );
     if(created == true){
-      _realoadClases();
+      _reloadClases();
     }
   }
   Future<void> _openProfesorForm() async{
@@ -55,10 +55,10 @@ class _ClaseListScreenState extends State<ClaseListScreen>{
     );
   }
 
-  void _openProfesorDetalle(int codProfesor){
+  void _openProfesorDetalle(ClaseSkate clase){
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ProfesorDetalleScreen(codProfesor: codProfesor),
+        builder: (_) => ProfesorDetalleScreen(codProfesor: clase.profesor.codProfesor!),
       ),
     );
   }
@@ -68,7 +68,7 @@ class _ClaseListScreenState extends State<ClaseListScreen>{
     return Scaffold(
       backgroundColor: AppColors.grisFondo,
       appBar: AppBar(
-        title: const Text("Clase de skate"),
+        title: const Text("Clases de skate"),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         actions: [

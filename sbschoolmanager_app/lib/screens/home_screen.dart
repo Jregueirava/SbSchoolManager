@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "../config/app_colors.dart";
+import "../config/dias_semana.dart";
 import "../models/horario.dart";
 import "../services/alumno_service.dart";
 import "../services/profesor_service.dart";
@@ -138,6 +139,7 @@ class HomeScreen extends StatefulWidget{
     Widget _buildError(){
       return Center(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(Icons.cloud_off, size: 48, color: AppColors.grisClaro),
             const SizedBox(height: 12),
@@ -184,7 +186,7 @@ class HomeScreen extends StatefulWidget{
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children:[
                   const Text(
-                  "¡Bienvendio!",
+                  "¡Bienvenido!",
                   style: TextStyle(
                     color: AppColors.primarySoft,
                     fontSize: 14,
@@ -275,7 +277,7 @@ class HomeScreen extends StatefulWidget{
                     icono: Icons.inventory_2,
                     color: AppColors.grisSuave,
                     titulo: "Material",
-                    subtitulo: "Gestion de alquileres",
+                    subtitulo: "Gestión de alquileres",
                     onTap: ()=> _abrirPantalla(const MaterialListScreen()),
            ),
          ],

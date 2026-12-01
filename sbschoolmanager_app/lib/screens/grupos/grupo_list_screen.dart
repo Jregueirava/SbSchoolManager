@@ -24,6 +24,7 @@ class _GrupoListScreenState extends State<GrupoListScreen> {
 
   @override
   void initState(){
+    super.initState();
     _gruposFuture = _loadGrupos();
   }
 
@@ -62,7 +63,8 @@ class _GrupoListScreenState extends State<GrupoListScreen> {
     final confirmed =  await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text("¿Seguro que quieres eliminar el grupo ${grupo.nivel}?"),
+        title: const Text("Eliminar grupo"),
+        content: Text("¿Seguro que quieres eliminar el grupo ${grupo.nivel}?"),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -97,12 +99,12 @@ class _GrupoListScreenState extends State<GrupoListScreen> {
       appBar: AppBar(
         title: Text(widget.nivel ?? "Todos los grupos"),
         backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.blanco,
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _openForm,
         backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.blanco,
         child: const Icon(Icons.add),
       ),
       body: FutureBuilder<List<Grupo>>(
