@@ -1,7 +1,6 @@
 ﻿# ── Secretos y credenciales ───────────────────────────────────
 .env
 .env.*
-SQLpsw.env
 *.env
 !*.env.example
 
