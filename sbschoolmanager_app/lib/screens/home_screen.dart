@@ -160,7 +160,7 @@ class HomeScreen extends StatefulWidget{
 
     Widget _buildSliverAppBar(){
       return SliverAppBar(
-        expandedHeight: 210,
+        expandedHeight: 250,
         pinned: true,
         backgroundColor: AppColors.primary,
         flexibleSpace: FlexibleSpaceBar(
