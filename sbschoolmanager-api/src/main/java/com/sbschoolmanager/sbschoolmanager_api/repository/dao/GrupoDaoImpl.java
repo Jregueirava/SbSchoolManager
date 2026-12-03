@@ -33,7 +33,7 @@ public class GrupoDaoImpl implements GrupoDao{
     public List<Grupo> findByAlumnoCodAlumno(Integer codAlumno) {
         return entityManager
                 .createQuery(
-                        "SELECT g FROM g WHERE g.alumno.codAlumno = :codAlumno", Grupo.class)
+                        "SELECT g FROM Grupo g WHERE g.alumno.codAlumno = :codAlumno", Grupo.class)
                 .setParameter("codAlumno", codAlumno)
                 .getResultList();
     }
