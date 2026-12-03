@@ -33,7 +33,7 @@ public class ContratarDaoImpl implements ContratarDao{
     @Override
     public List<Contratar> findByAlumnoCodAlumno(Integer codAlumno) {
         return entityManager
-                .createQuery("SELECT c FROM Contratar c WHERE c.alumno.coAlumno = :codAlumno",
+                .createQuery("SELECT c FROM Contratar c WHERE c.alumno.codAlumno = :codAlumno",
                         Contratar.class)
                 .setParameter("codAlumno", codAlumno)
                 .getResultList();
