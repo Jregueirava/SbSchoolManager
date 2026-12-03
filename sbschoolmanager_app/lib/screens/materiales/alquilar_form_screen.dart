@@ -87,7 +87,14 @@ class _AlquilarFormScreenState extends State<AlquilarFormScreen>{
   }
 
   Future<void> _submit() async {
-    if(!_formKey. currentState!.validate()){
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final material = _material;
+    final fechaInicio = _fechaInicio;
+    final fechaFin = _fechaFin;
+
+    if (material == null || fechaInicio == null || fechaFin == null) {
+      _mostrarMensaje("Selecciona un material y las fechas");
       return;
     }
 
@@ -95,23 +102,30 @@ class _AlquilarFormScreenState extends State<AlquilarFormScreen>{
 
     final alquilar = Alquilar(
       alumno: widget.alumno,
-      material: _material!,
-      fechaInicio: FechaFormato.paraApi(_fechaInicio!),
-      fechaFin: FechaFormato.paraApi(_fechaFin!),
+      material: material,
+      fechaInicio: FechaFormato.paraApi(fechaInicio),
+      fechaFin: FechaFormato.paraApi(fechaFin),
     );
 
-    try{
+    try {
       await _alquilarService.crear(alquilar);
-      if(!mounted) return;
+      if (!mounted) return;
       Navigator.of(context).pop(true);
-    } catch(_){
-      if(!mounted) return;
+    } catch (error) {
+      debugPrint("Error al guardar alquiler: $error");
+      if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("No se pudo guardar el alquiler")),
-      );
+      _mostrarMensaje("No se pudo guardar el alquiler");
     }
   }
+
+  void _mostrarMensaje(String mensaje){
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensaje)),
+      );
+  }
+
+
 
   String? _validateFecha(String? value){
     if(value == null || value.isEmpty){

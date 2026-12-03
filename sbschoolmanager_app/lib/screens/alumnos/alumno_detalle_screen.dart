@@ -11,6 +11,8 @@ import "../../shared/widgets/seccion_titulo.dart";
 import "../../shared/widgets/info_row.dart";
 import "../materiales/informe_alquiler_screen.dart";
 import "alumno_form_screen.dart";
+import "../materiales/alquilar_form_screen.dart";
+import "../materiales/material_form_screen.dart";
 
 class AlumnoDetalleScreen extends StatefulWidget {
     final Alumno alumno;
@@ -43,19 +45,39 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
     }
 
     Future<void> _cargarDatos()async{
-        final id = widget.alumno.codAlumno!;
-        final resultados = await Future.wait([
-            _grupoService.obtenerPorAlumno(id),
-            _contratarService.obtenerPorAlumno(id),
-            _alquilarService.obtenerPorAlumno(id),
-        ]);
-        setState((){
-            _grupos = resultados[0] as List<Grupo>;
-            _contratos = resultados[1] as List<Contratar>;
-            _alquileres = resultados[2] as List<Alquilar>;
-            _cargando = false;
+    final id = widget.alumno.codAlumno!;
 
+      try {
+        final resultados = await Future.wait([
+          _grupoService.obtenerPorAlumno(id),
+          _contratarService.obtenerPorAlumno(id),
+          _alquilarService.obtenerPorAlumno(id),
+        ]);
+
+        if (!mounted) return;
+        setState(() {
+          _grupos = resultados[0] as List<Grupo>;
+          _contratos = resultados[1] as List<Contratar>;
+          _alquileres = resultados[2] as List<Alquilar>;
         });
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("No se pudieron cargar los datos: $error")),
+        );
+      } finally {
+        if (mounted) setState(() => _cargando = false);
+      }
+    }
+
+    Future<void> _abrirPantalla(Widget pantalla) async {
+      final guardado = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(builder: (_) => pantalla),
+      );
+
+      if (guardado == true && mounted) {
+        await _cargarDatos();
+      }
     }
 
     @override
@@ -97,13 +119,13 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
               const SizedBox(height: 48),
               CircleAvatar(
                 radius: 38,
-                backgroundColor: Colors.white.withOpacity(0.2),
+                backgroundColor:AppColors.blanco.withValues(alpha: 0.2),
                 child: Text(
                   _iniciales(),
                   style: const TextStyle(
                     fontSize:   26,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.blanco,
                   ),
                 ),
               ),
@@ -111,7 +133,7 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
               Text(
                 "${widget.alumno.nombre} ${widget.alumno.apellido}",
                 style: const TextStyle(
-                  color:Colors.white,
+                  color:AppColors.blanco,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
@@ -126,14 +148,14 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
                 padding: const EdgeInsets.symmetric(
                     horizontal: 14, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: AppColors.blanco.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Colors.white38),
                 ),
                 child: Text(
                   nivel,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.blanco,
                     fontWeight: FontWeight.w600,
                     fontSize:   12,
                   ),
@@ -268,6 +290,24 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
           SeccionTitulo(
             texto: "Material alquilado (${_alquileres.length})",
           ),
+          Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _abrirPantalla(MaterialFormScreen(alumno: widget.alumno)),
+                    icon: const Icon(Icons.add),
+                    label: const Text("Añadir material"),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _abrirPantalla(AlquilarFormScreen(alumno: widget.alumno)),
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: const Text("Nuevo alquiler"),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
           if (_alquileres.isEmpty)
             _emptyCard("Sin alquileres registrados")
           else
