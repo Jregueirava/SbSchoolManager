@@ -1,5 +1,6 @@
 package com.sbschoolmanager.sbschoolmanager_api.service;
 
+import com.sbschoolmanager.sbschoolmanager_api.model.AlquilarId;
 import com.sbschoolmanager.sbschoolmanager_api.model.Alquilar;
 import com.sbschoolmanager.sbschoolmanager_api.repository.AlquilarRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,11 @@ public class AlquilarService {
     }
 
     public Alquilar guardar(Alquilar alquilar) {
+        AlquilarId id = new AlquilarId();
+        id.setCodAlumno(alquilar.getAlumno().getCodAlumno());
+        id.setCodMaterial(alquilar.getMaterial().getCodMaterial());
+        alquilar.setId(id);
+
         return alquilarRepository.save(alquilar);
     }
 }
