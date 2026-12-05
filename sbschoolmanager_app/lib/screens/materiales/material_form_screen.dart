@@ -25,7 +25,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen>{
     text: widget.material?.tipoMaterial,
   );
   late final _precioController = TextEditingController(
-    text: widget.material?.tipoMaterial,
+    text: widget.material?.precio.toString(),
   );
   late final _tiempoController = TextEditingController(
     text: widget.material?.tiempo.toString(),
