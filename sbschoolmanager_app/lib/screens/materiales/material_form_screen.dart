@@ -1,9 +1,9 @@
 import "package:flutter/material.dart" hide Material;
-import "package:flutter/services.dart";
 import "../../config/app_colors.dart";
 import "../../models/alumno.dart";
 import "../../models/material.dart";
 import "../../services/material_service.dart";
+import "../../config/tipo_material.dart";
 
 class MaterialFormScreen  extends StatefulWidget{
   const MaterialFormScreen({super.key, required this.alumno, this.material});
@@ -21,41 +21,27 @@ class _MaterialFormScreenState extends State<MaterialFormScreen>{
   final _formKey = GlobalKey<FormState>();
   final _materialService = MaterialService();
 
-  late final _tipoController = TextEditingController(
-    text: widget.material?.tipoMaterial,
+  late TipoMaterial? _tipo = TipoMaterial.porNombre(
+    widget.material?.tipoMaterial,
   );
-  late final _precioController = TextEditingController(
-    text: widget.material?.precio.toString(),
-  );
-  late final _tiempoController = TextEditingController(
-    text: widget.material?.tiempo.toString(),
-  );
-
   bool _isSaving = false;
 
   bool get _isEditing => widget.material != null;
 
-  @override
-  void dispose(){
-    _tipoController.dispose();
-    _precioController.dispose();
-    _tiempoController.dispose();
-    super.dispose();
-  }
 
   Future<void> _submit() async {
-    if(!_formKey.currentState!.validate()){
-      return;
-    }
+    if(!(_formKey.currentState?.validate() ?? false)) return;
+
+    final tipo = _tipo;
+    if(tipo == null) return;
 
     setState(() => _isSaving = true);
 
     final material = Material(
       codMaterial: widget.material?.codMaterial,
       alumno: widget.alumno,
-      tipoMaterial: _tipoController.text.trim(),
-      precio: double.parse(_precioController.text.replaceAll(",", ".")),
-      tiempo: int.parse(_tiempoController.text),
+      tipoMaterial: tipo.nombre,
+      precio: tipo.precioDia,
     );
 
     try{
@@ -74,34 +60,26 @@ class _MaterialFormScreenState extends State<MaterialFormScreen>{
       );
     }
   }
-  String? _validateRequired(String? value){
-    if(value == null || value.trim().isEmpty){
-      return "Campo obligatorio";
-    }
-    return null;
-  }
 
-  String? _validatePrecio(String? value){
-    final requiredError = _validateRequired(value);
-    if(requiredError != null) return requiredError;
 
-    final precio = double.tryParse(value!.replaceAll(",", "."));
-    if(precio == null || precio <= 0){
-      return "Introduce un número mayor que 0";
-    }
-    return null;
-  }
+Widget _buildPrecio() {
+  final tipo = _tipo;
+  if (tipo == null) return const SizedBox.shrink();
 
-  String? _validateTiempo(String? value){
-    final requiredError = _validateRequired(value);
-    if(requiredError != null) return requiredError;
-
-    final tiempo = int.tryParse(value!);
-    if(tiempo == null || tiempo <= 0){
-      return "Introduce un número de días mayor que 0";
-    }
-    return null;
-  }
+  return Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        "Precio por día: ${tipo.precioDia.toStringAsFixed(2)} €",
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: AppColors.primary,
+        ),
+      ),
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context){
@@ -127,36 +105,27 @@ class _MaterialFormScreenState extends State<MaterialFormScreen>{
               ),
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _tipoController,
-              textCapitalization: TextCapitalization.sentences,
+            DropdownButtonFormField<TipoMaterial>(
+              initialValue: _tipo,
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: "Tipo de material",
                 border: OutlineInputBorder(),
               ),
-              validator: _validateRequired,
+              items: TipoMaterial.values
+                  .map(
+                    (tipo) => DropdownMenuItem<TipoMaterial>(
+                      value: tipo,
+                      child: Text(tipo.nombre),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (valor) => setState(() => _tipo = valor),
+              validator: (valor) => valor == null ? "Selecciona un material" : null,
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _precioController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: "Precio (€)",
-                border: OutlineInputBorder(),
-              ),
-              validator: _validatePrecio,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _tiempoController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: "Tiempo (días)",
-                border: OutlineInputBorder(),
-              ),
-              validator: _validateTiempo,
-            ),
+            _buildPrecio(),
+            const SizedBox(height: 24),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _isSaving ? null : _submit,

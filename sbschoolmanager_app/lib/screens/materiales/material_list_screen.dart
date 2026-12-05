@@ -170,9 +170,6 @@ class _MaterialCard extends StatelessWidget {
   final VoidCallback onDelete;
   final bool mostrarAlumno;
 
-  String get _tiempoTexto{
-    return material.tiempo == 1 ? "1 día" : "${material.tiempo} días";
-  }
 
   @override
   Widget build(BuildContext context){
@@ -195,8 +192,7 @@ class _MaterialCard extends StatelessWidget {
           [
             if(mostrarAlumno)
             "${material.alumno.nombre} ${material.alumno.apellido}",
-            "${material.precio.toStringAsFixed(2)} €",
-            _tiempoTexto,
+            "${material.precio.toStringAsFixed(2)} € / día",
           ].join(" · "),
           style: const TextStyle(color: AppColors.grisMedio),
         ),
