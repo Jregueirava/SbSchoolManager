@@ -2,6 +2,8 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "../../config/app_colors.dart";
 import "../../models/alumno.dart";
+import "../../models/grupo.dart";
+import "../../services/grupo_service.dart";
 import "../../services/alumno_service.dart";
 import "../../core/widgets/error_handler_mixin.dart";
 
@@ -16,9 +18,12 @@ class AlumnoFormScreen extends StatefulWidget{
 
 class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMixin{
   static final _dniPattern = RegExp(r"^[0-9XYZxyz][0-9]{7}[A-Za-z]$");
+  static const _edadMayoria = 18;
+  static const _niveles = ["Principiante", "Intermedio", "Avanzado"];
   
   final _formKey = GlobalKey<FormState>();
   final _service = AlumnoService();
+  final _grupoService = GrupoService();
 
   late final TextEditingController _nombreCtrl;
   late final TextEditingController _apellidoCtrl;
@@ -27,6 +32,8 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
   late final TextEditingController _datosPadresCtrl;
 
   bool get _esEdicion => widget.alumno != null;
+  String? _nivel;
+  bool _esMayorDeEdad = false;
 
   @override
   void initState(){
@@ -37,6 +44,10 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
    _dniCtrl = TextEditingController(text: alumno?.dni);
    _edadCtrl = TextEditingController(text: alumno?.edad.toString());
    _datosPadresCtrl = TextEditingController(text: alumno?.datosPadres);
+
+   final edad = alumno?.edad;
+   _esMayorDeEdad = edad != null && edad >= _edadMayoria;
+   _edadCtrl.addListener(_alCambiarEdad);
   }
 
   @override
@@ -47,6 +58,18 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
     _edadCtrl.dispose();
     _datosPadresCtrl.dispose();
     super.dispose();
+  }
+
+  void _alCambiarEdad(){
+    final edad = int.tryParse(_edadCtrl.text.trim());
+    final esMayor = edad != null && edad >= _edadMayoria;
+
+    if(esMayor == _esMayorDeEdad) return;
+
+    setState(() {
+      _esMayorDeEdad = esMayor;
+      if(esMayor) _datosPadresCtrl.clear();
+    });
   }
 
   Future<void> _guardar() async{
@@ -60,15 +83,20 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
       apellido: _apellidoCtrl.text.trim(),
       dni: _dniCtrl.text.trim(),
       edad: int.parse(_edadCtrl.text.trim()),
-      datosPadres: datosPadres.isEmpty ? null : datosPadres,
+      datosPadres: _esMayorDeEdad || datosPadres.isEmpty ? null : datosPadres,
     );
 
    await ejecutarConManejo(()async{
     if(_esEdicion){
       await _service.actualizar(alumno);
-    }else{
-      await _service.crear(alumno);
+      return;
     }
+
+    final nivel  = _nivel;
+    if(nivel == null) return;
+
+    final alumnoCreado = await _service.crear(alumno);
+    await _grupoService.crear(Grupo(alumno: alumnoCreado, nivel: nivel));
    },
    mensajeExito: _esEdicion ? "Alumno actualizado correctamente" : "Alumno creado correctamente", 
    );
@@ -190,13 +218,33 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
                         ),
                         validator: _validarEdad,
                       ),
+                      if(!_esEdicion) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _nivel,
+                          decoration: const InputDecoration(
+                            labelText: "Nivel",
+                            prefixIcon: Icon(Icons.stairs_outlined),
+                          ),
+                          items: _niveles.map(
+                            (nivel) => DropdownMenuItem<String>(
+                              value: nivel,
+                              child: Text(nivel),
+                            ),
+                          ).toList(),
+                          onChanged: (valor) => setState(() => _nivel = valor),
+                          validator: (valor) => valor == null ? "Selecciona un nivel" : null,
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _datosPadresCtrl,
+                        enabled: ! _esMayorDeEdad,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: "Datos de los padres(opcional)",
-                          prefixIcon: Icon(Icons.family_restroom_outlined),
+                          prefixIcon: const Icon(Icons.family_restroom_outlined),
+                          helperText: _esMayorDeEdad ? "No aplica a mayores de edad" : null,
                         ),
                       ),
                     ],

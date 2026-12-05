@@ -76,9 +76,39 @@ class _AlumnoListScreenSate extends State<AlumnoListScreen>{
         });
     }
 
-    Future<void> _eliminar(int id) async{
-        await _alumnoService.eliminar(id);
+    Future<void> _confirmarYEliminar(Alumno alumno) async {
+      final confirmado = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text("Eliminar alumno"),
+          content: Text(
+            "¿Seguro que quieres eliminar a ${alumno.nombre} ${alumno.apellido}?",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text("Cancelar"),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text("Aceptar"),
+            ),
+          ],
+        ),
+      );
+
+      if (confirmado != true) return;
+
+      try {
+        await _alumnoService.eliminar(alumno.codAlumno!);
+        if (!mounted) return;
         _cargarAlumnos();
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("No se pudo eliminar el alumno")),
+        );
+      }
     }
 
     String _iniciales(Alumno a){
@@ -284,7 +314,7 @@ class _AlumnoListScreenSate extends State<AlumnoListScreen>{
                                                 color: AppColors.error,
                                                 size: 20,
                                             ),
-                                            onPressed: () => _eliminar(alumno.codAlumno!),
+                                            onPressed: () => _confirmarYEliminar(alumno),
                                         ),
                                     ],
                                 ),

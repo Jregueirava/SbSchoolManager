@@ -13,6 +13,7 @@ import "../materiales/informe_alquiler_screen.dart";
 import "alumno_form_screen.dart";
 import "../materiales/alquilar_form_screen.dart";
 import "../materiales/material_form_screen.dart";
+import "../grupos/grupo_list_screen.dart";
 
 class AlumnoDetalleScreen extends StatefulWidget {
     final Alumno alumno;
@@ -71,13 +72,12 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
     }
 
     Future<void> _abrirPantalla(Widget pantalla) async {
-      final guardado = await Navigator.of(context).push<bool>(
+      await Navigator.of(context).push(
         MaterialPageRoute<bool>(builder: (_) => pantalla),
       );
 
-      if (guardado == true && mounted) {
-        await _cargarDatos();
-      }
+      if (!mounted) return; 
+      await _cargarDatos();
     }
 
     @override
@@ -90,6 +90,7 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
                     slivers:[
                         _buildHeader(),
                         SliverToBoxAdapter(child:_buildInfoBasica()),
+                        SliverToBoxAdapter(child: _buildGrupos()),
                         SliverToBoxAdapter(child:_buildClases()),
                         SliverToBoxAdapter(child:_buildMaterial()),
 
@@ -356,6 +357,31 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
                 ),
               );
             }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGrupos(){
+    final niveles = _grupos.map((grupo) => grupo.nivel).join(", ");
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SeccionTitulo(texto: "Grupos (${_grupos.length})"),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.groups, color: AppColors.primary),
+              title: Text(_grupos.isEmpty ? "Sin grupo asignado" : niveles),
+              subtitle: const Text("Pulsa para gestionar los grupos"),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _abrirPantalla(GrupoListScreen(alumno: widget.alumno),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
         ],
       ),
     );
