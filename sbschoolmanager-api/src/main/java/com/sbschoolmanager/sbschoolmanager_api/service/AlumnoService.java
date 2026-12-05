@@ -29,4 +29,9 @@ public class AlumnoService {
     public void eliminar(Integer id){
         alumnoRepository.deleteById(id);
     }
+
+    public Alumno actualizar(Integer codAlumno, Alumno alumno) {
+        alumno.setCodAlumno(codAlumno);
+        return alumnoRepository.save(alumno);
+    }
 }

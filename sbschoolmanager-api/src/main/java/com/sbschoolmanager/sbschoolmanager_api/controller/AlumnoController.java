@@ -42,4 +42,11 @@ public class AlumnoController {
         alumnoService.eliminar(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{codAlumno}")
+    public Alumno actualizar(
+            @PathVariable Integer codAlumno,
+            @RequestBody Alumno alumno) {
+        return alumnoService.actualizar(codAlumno, alumno);
+    }
 }
