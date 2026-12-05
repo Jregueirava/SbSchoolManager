@@ -34,6 +34,10 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
   bool get _esEdicion => widget.alumno != null;
   String? _nivel;
   bool _esMayorDeEdad = false;
+  Grupo? _grupoActual;
+  bool  _nivelEditable = true;
+  String? _avisoNivel;
+
 
   @override
   void initState(){
@@ -48,6 +52,12 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
    final edad = alumno?.edad;
    _esMayorDeEdad = edad != null && edad >= _edadMayoria;
    _edadCtrl.addListener(_alCambiarEdad);
+
+   if(_esEdicion){
+    _nivelEditable = false;
+    _avisoNivel = "Cargando nivel actual...";
+    _cargarNivelActual();
+   }
   }
 
   @override
@@ -72,6 +82,31 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
     });
   }
 
+  Future<void> _cargarNivelActual() async {
+    final codAlumno = widget.alumno?.codAlumno;
+    if(codAlumno == null) return;
+
+    try{
+      final grupos = await _grupoService.obtenerPorAlumno(codAlumno);
+      if(!mounted)return;
+
+      setState(() {
+        if(grupos.length > 1){
+         _avisoNivel = "Tienes varios grupos. Gestiónalos desde la sección Grupos.";
+         return; 
+        }
+
+        _grupoActual = grupos.isEmpty ? null : grupos.first;
+        _nivel = _grupoActual?.nivel;
+        _nivelEditable = true;
+        _avisoNivel = null;
+      });
+    } catch (_){
+      if(!mounted) return;
+      setState(() => _avisoNivel = "No se pudo cargar el nivel actual.");
+    }
+  }
+
   Future<void> _guardar() async{
     if(!_formKey.currentState!.validate()) return;
 
@@ -89,6 +124,7 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
    await ejecutarConManejo(()async{
     if(_esEdicion){
       await _service.actualizar(alumno);
+      await _actualizarNivel(alumno);
       return;
     }
 
@@ -100,6 +136,21 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
    },
    mensajeExito: _esEdicion ? "Alumno actualizado correctamente" : "Alumno creado correctamente", 
    );
+  }
+
+  Future<void> _actualizarNivel(Alumno alumno) async{
+    final nivel = _nivel;
+    if(!_nivelEditable || nivel  == null) return;
+
+    final grupoActual = _grupoActual;
+    if(grupoActual?.nivel == nivel) return;
+
+    await _grupoService.crear(Grupo(alumno: alumno, nivel: nivel));
+
+    final codGrupoAnterior = grupoActual?.codGrupo;
+    if(codGrupoAnterior != null){
+      await _grupoService.eliminar(codGrupoAnterior);
+    }
   }
   
   String? _validarObligatorio(String? value){
@@ -218,24 +269,24 @@ class _AlumnoFormScreenState extends State<AlumnoFormScreen> with ErrorHandlerMi
                         ),
                         validator: _validarEdad,
                       ),
-                      if(!_esEdicion) ...[
-                        const SizedBox(height: 12),
-                        DropdownButtonFormField<String>(
-                          initialValue: _nivel,
-                          decoration: const InputDecoration(
-                            labelText: "Nivel",
-                            prefixIcon: Icon(Icons.stairs_outlined),
-                          ),
-                          items: _niveles.map(
-                            (nivel) => DropdownMenuItem<String>(
-                              value: nivel,
-                              child: Text(nivel),
-                            ),
-                          ).toList(),
-                          onChanged: (valor) => setState(() => _nivel = valor),
-                          validator: (valor) => valor == null ? "Selecciona un nivel" : null,
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey(_nivelEditable),
+                        initialValue: _nivel,
+                        decoration: InputDecoration(
+                          labelText: "Nivel",
+                          prefixIcon: const Icon(Icons.stairs_outlined),
+                          helperText: _avisoNivel,
                         ),
-                      ],
+                        items: _niveles.map(
+                          (nivel) => DropdownMenuItem<String>(
+                            value: nivel,
+                            child: Text(nivel),
+                          ),
+                        ).toList(),
+                        onChanged: _nivelEditable ? (valor) => setState(() => _nivel = valor) : null,
+                        validator: (valor) => _nivelEditable && valor == null ? "Seleciona un nivel" : null,
+                      ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _datosPadresCtrl,
