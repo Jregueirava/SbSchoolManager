@@ -1,6 +1,5 @@
 import "package:flutter/material.dart";
 import "../../config/app_colors.dart";
-import "../../config/dias_semana.dart";
 import "../../models/clase_skate.dart";
 import "../../models/horario.dart";
 import "../../services/horario_service.dart";
@@ -35,11 +34,10 @@ class _HorarioListScreenState extends State<HorarioListScreen> {
     return horarios;
   }
 
-  //Ordena por día de la semana y dentro del día por hora
-  int _compararHorarios(Horario a, Horario b){
-    final porDia = DiasSemana.indiceDe(a.dia).compareTo(DiasSemana.indiceDe(b.dia),
-    );
-    return porDia != 0 ? porDia : a.hora.compareTo(b.hora);
+  // Ordena por fecha y, dentro del mismo día, por hora.
+  int _compararHorarios(Horario a, Horario b) {
+    final porFecha = a.fecha.compareTo(b.fecha);
+    return porFecha != 0 ? porFecha : a.hora.compareTo(b.hora);
   }
 
   void _reaload(){
@@ -211,11 +209,6 @@ class _HorarioCard extends StatelessWidget{
     return hora.length >= 5 ? hora.substring(0, 5) : hora;
   }
 
-  String get _textoFecha {
-    final fecha = DiasSemana.proximaFecha(horario.dia);
-    return fecha == null ? "" : FechaFormato.paraPantalla(fecha);
-  }
-
   @override
   Widget build(BuildContext context) {
    return Card(
@@ -233,7 +226,7 @@ class _HorarioCard extends StatelessWidget{
         ),
       ),
       subtitle: Text(
-        "$_textoFecha · $_horaCorta",
+        "${FechaFormato.paraPantalla(horario.fechaDate)} · $_horaCorta",
         style: const TextStyle(color: AppColors.grisMedio),
       ),
       trailing: IconButton(
