@@ -7,14 +7,14 @@ class Material {
   final Alumno alumno;
   final String tipoMaterial;
   final double precio;
-  final int tiempo;
+  final int? tiempo;
 
   Material({
     this.codMaterial,
     required this.alumno,
     required this.tipoMaterial,
     required this.precio,
-    required this.tiempo,
+    this.tiempo,
   });
 
   factory Material.fromJson(Map<String, dynamic> json){
@@ -23,7 +23,7 @@ class Material {
       alumno: Alumno.fromJson(json["alumno"]),
       tipoMaterial: json["tipoMaterial"],
       precio: (json["precio"] as num).toDouble(),
-      tiempo: json["tiempo"],
+      tiempo: json["tiempo"] as int?,
     );
   }
 
