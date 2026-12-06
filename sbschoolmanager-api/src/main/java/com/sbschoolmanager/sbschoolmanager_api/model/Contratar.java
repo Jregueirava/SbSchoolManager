@@ -27,7 +27,7 @@ public class Contratar {
     private ClaseSkate claseSkate;
 
     @Column(name = "Fecha_Inicio")
-    private LocalDate fechaIncio;
+    private LocalDate fechaInicio;
 
     @Column(name = "Fecha_Fin")
     private LocalDate fechaFin;
