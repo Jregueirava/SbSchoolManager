@@ -23,7 +23,7 @@ public class Contratar {
 
     @ManyToOne
     @MapsId("codClaseSkate")
-    @JoinColumn(name = "Cod_ClaseSkate_FK")
+    @JoinColumn(name = "Cod_clase_skate_FK")
     private ClaseSkate claseSkate;
 
     @Column(name = "Fecha_Inicio")

@@ -17,6 +17,6 @@ public class ContratarId implements Serializable{
     @Column(name="Cod_alumno_FK")
     private Integer codAlumno;
 
-    @Column(name = "Cod_ClaseSkate_FK")
+    @Column(name = "Cod_clase_skate_FK")
     private Integer codClaseSkate;
 }
