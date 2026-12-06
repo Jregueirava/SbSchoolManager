@@ -14,6 +14,7 @@ import "alumno_form_screen.dart";
 import "../materiales/alquilar_form_screen.dart";
 import "../materiales/material_form_screen.dart";
 import "../grupos/grupo_list_screen.dart";
+import "../clases/clase_contratar_form_screen.dart";
 
 class AlumnoDetalleScreen extends StatefulWidget {
     final Alumno alumno;
@@ -234,6 +235,14 @@ class _AlumnoDetalleScreenState extends State<AlumnoDetalleScreen>{
           SeccionTitulo(
             texto: "Clases contratadas (${_contratos.length})",
           ),
+          OutlinedButton.icon(
+          onPressed: () => _abrirPantalla(
+            ClaseContratarFormScreen(alumno: widget.alumno),
+          ),
+          icon: const Icon(Icons.add),
+          label: const Text("Contratar clase"),
+        ),
+        const SizedBox(height: 8),
           if (_contratos.isEmpty)
             _emptyCard("Sin clases contratadas")
           else

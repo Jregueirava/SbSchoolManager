@@ -13,6 +13,7 @@ import "alumnos/alumno_list_screen.dart";
 import "profesores/profesor_list_screen.dart";
 import "clases/clase_list_screen.dart";
 import "materiales/material_list_screen.dart";
+import "../core/utils/fecha_formato.dart";
 
 class HomeScreen extends StatefulWidget{
   const HomeScreen({super.key});
@@ -57,9 +58,11 @@ class HomeScreen extends StatefulWidget{
           _horarioService.obtenerTodos(),
         ).wait;
 
-        final horariosDeHoy = horarios.where((horario) => horario.dia == _diaHoy)
+        final hoy = FechaFormato.paraApi(DateTime.now());
+        final horariosDeHoy = horarios
+            .where((horario) => horario.fecha == hoy)
             .toList()
-            ..sort((a, b) => a.hora.compareTo(b.hora));
+          ..sort((a, b) => a.hora.compareTo(b.hora));
         
         if(!mounted) return;
 
@@ -186,14 +189,14 @@ class HomeScreen extends StatefulWidget{
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children:[
                   const Text(
-                  "¡Bienvenido!",
+                  "¡Bienvenido a!",
                   style: TextStyle(
                     color: AppColors.primarySoft,
                     fontSize: 14,
                   ),
                 ),
                 const Text(
-                  "Panel principal",
+                  "SbSchoolManager",
                   style: TextStyle(
                     color: AppColors.blanco,
                     fontSize: 22,

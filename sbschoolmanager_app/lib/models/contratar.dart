@@ -19,7 +19,7 @@ class Contratar {
     return Contratar(
       alumno: Alumno.fromJson(json["alumno"]),
       claseSkate: ClaseSkate.fromJson(json["claseSkate"]),
-      fechaInicio: json["fechaIncio"],
+      fechaInicio: json["fechaInicio"],
       fechaFin: json["fechaFin"],
        );
   }
