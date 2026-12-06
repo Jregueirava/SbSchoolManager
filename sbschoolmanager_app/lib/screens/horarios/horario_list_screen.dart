@@ -4,6 +4,7 @@ import "../../config/dias_semana.dart";
 import "../../models/clase_skate.dart";
 import "../../models/horario.dart";
 import "../../services/horario_service.dart";
+import "../../core/utils/fecha_formato.dart";
 import "horario_form_screen.dart";
 
 class HorarioListScreen extends StatefulWidget {
@@ -63,7 +64,7 @@ class _HorarioListScreenState extends State<HorarioListScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text("Eliminar hoario"),
+        title: const Text("Eliminar horario"),
         content: Text("¿Seguro que quieres eliminar el horario del ${horario.dia}?",
         ),
         actions: [
@@ -88,7 +89,7 @@ class _HorarioListScreenState extends State<HorarioListScreen> {
     } catch(_){
       if(!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("No se puedo eliminar el horario")),
+        const SnackBar(content: Text("No se pudo eliminar el horario")),
       );
     }
   }
@@ -210,6 +211,11 @@ class _HorarioCard extends StatelessWidget{
     return hora.length >= 5 ? hora.substring(0, 5) : hora;
   }
 
+  String get _textoFecha {
+    final fecha = DiasSemana.proximaFecha(horario.dia);
+    return fecha == null ? "" : FechaFormato.paraPantalla(fecha);
+  }
+
   @override
   Widget build(BuildContext context) {
    return Card(
@@ -227,7 +233,7 @@ class _HorarioCard extends StatelessWidget{
         ),
       ),
       subtitle: Text(
-        _horaCorta,
+        "$_textoFecha · $_horaCorta",
         style: const TextStyle(color: AppColors.grisMedio),
       ),
       trailing: IconButton(
