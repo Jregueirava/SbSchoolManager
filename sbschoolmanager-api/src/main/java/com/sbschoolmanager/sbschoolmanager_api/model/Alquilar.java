@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "ALQUILAR")
@@ -31,4 +32,7 @@ public class Alquilar {
 
     @Column(name = "Fecha_Fin")
     private LocalDate fechaFin;
+
+    @Column(name= "Fecha_Creacion", nullable = false)
+    private LocalDateTime fechaCreacion;
 }

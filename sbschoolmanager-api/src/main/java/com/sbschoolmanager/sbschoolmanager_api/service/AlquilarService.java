@@ -5,6 +5,7 @@ import com.sbschoolmanager.sbschoolmanager_api.model.Alquilar;
 import com.sbschoolmanager.sbschoolmanager_api.repository.AlquilarRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
 
 import java.util.List;
 
@@ -27,6 +28,7 @@ public class AlquilarService {
         id.setCodAlumno(alquilar.getAlumno().getCodAlumno());
         id.setCodMaterial(alquilar.getMaterial().getCodMaterial());
         alquilar.setId(id);
+        alquilar.setFechaCreacion(LocalDateTime.now());
 
         return alquilarRepository.save(alquilar);
     }

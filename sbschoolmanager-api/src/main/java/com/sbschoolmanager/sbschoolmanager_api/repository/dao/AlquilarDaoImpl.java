@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 @Repository
 public class AlquilarDaoImpl implements AlquilarDao{
@@ -37,6 +38,32 @@ public class AlquilarDaoImpl implements AlquilarDao{
                         "SELECT a FROM Alquilar a WHERE a.alumno.codAlumno = :codAlumno", Alquilar.class)
                 .setParameter("codAlumno", codAlumno)
                 .getResultList();
+    }
+
+    // Cuenta los alquileres de material creados antes del límite(hace más de 5 mins)
+    @Override
+    public boolean existeAlquilerCreadoAntesDe(Integer codMaterial, LocalDateTime limite) {
+        Long total = entityManager
+                .createQuery("""
+                    SELECT COUNT(a)
+                    FROM Alquilar a
+                    WHERE a.id.codMaterial = :codMaterial
+                      AND a.fechaCreacion < :limite
+                    """, Long.class)
+                .setParameter("codMaterial", codMaterial)
+                .setParameter("limite", limite)
+                .getSingleResult();
+
+        return total > 0;
+    }
+    // Borra todos los alquileres de ese material
+    @Override
+    @Transactional
+    public void deleteByCodMaterial(Integer codMaterial) {
+        entityManager
+                .createQuery("DELETE FROM Alquilar a WHERE a.id.codMaterial = :codMaterial")
+                .setParameter("codMaterial", codMaterial)
+                .executeUpdate();
     }
 
     @Override
