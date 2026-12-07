@@ -19,6 +19,7 @@ void main() {
         tipoClase: "Street Skate",
         tarifa: 25,
       ),
+      fecha: "2026-12-07",
       dia: "Lunes",
       hora: "18:00:00",
     );
