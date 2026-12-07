@@ -23,7 +23,10 @@ class _ProfesorListScreenState extends State<ProfesorListScreen>{
     }
 
     void _cargarProfesores(){
-        setState(() => _profesoresFuture = _service.obtenerTodos());
+       final future = _service.obtenerTodos();
+       setState(() {
+         _profesoresFuture = future;
+       });
     }
 
     // Abre una pantalla y al volver recarga la lista

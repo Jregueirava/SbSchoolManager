@@ -16,9 +16,14 @@ class HttpClient {
   };
 
   //GET
-  Future<dynamic>get(String url)async{
+  Future<dynamic>get(String url, {bool noCache =false})async{
+  final headers = {
+    ..._headers,
+    if(noCache) "Cache-Control" : "no-cache",
+  };
+  
   final response = await _enviar(
-      () => http.get(Uri.parse(url), headers: _headers),
+      () => http.get(Uri.parse(url), headers: headers),
     );
     return _procesarRespuesta(response);
 

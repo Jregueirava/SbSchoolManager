@@ -6,7 +6,7 @@ class ProfesorService {
   final _client = HttpClient();
 
   Future<List<Profesor>> obtenerTodos() async {
-    final data = await _client.get(ApiConfig.profesores);
+    final data = await _client.get(ApiConfig.profesores, noCache: true);
     return (data as List)
         .map((json) => Profesor.fromJson(json as Map<String, dynamic>))
         .toList();

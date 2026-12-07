@@ -3,6 +3,7 @@ import "config/app_colors.dart";
 import "screens/home_screen.dart";
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const SbSchoolManagerApp());
 }
 
